@@ -140,7 +140,10 @@ class Authenticator:
             "user-agent": self._ua,
         }
         async with self._session.post(
-            f"{self._portal}/api/GetBffToken", json={}, headers=headers
+            f"{self._portal}/api/GetBffToken",
+            json={},
+            headers=headers,
+            allow_redirects=False,
         ) as response:
             body = await response.text()
             if response.status != 200:
@@ -172,6 +175,9 @@ class Authenticator:
             f"{self._api}/v1/auth/login",
             json={"username": self._username, "password": self._password},
             headers=headers,
+            # Never follow a redirect here: aiohttp would replay this body,
+            # password included, to whatever host the Location header names.
+            allow_redirects=False,
         ) as response:
             body = await response.text()
             headers_out = dict(response.headers)
@@ -190,7 +196,9 @@ class Authenticator:
         try:
             token = json.loads(body)["access_token"]
         except (ValueError, KeyError) as err:
-            raise ApiError(200, f"login response had no access_token: {body[:200]}") from err
+            # The body is deliberately left out: it is a login response, and an
+            # unexpected shape could still carry a token or account details.
+            raise ApiError(200, "login response had no access_token") from err
 
         expiry = decode_jwt_expiry(token) or datetime.now(UTC) + FALLBACK_ACCESS_LIFETIME
         self._access = Token(token, expiry)

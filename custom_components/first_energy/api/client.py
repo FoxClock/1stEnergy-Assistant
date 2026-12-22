@@ -117,7 +117,12 @@ class FirstEnergyClient:
             headers = {**self._base_headers(), **await self._auth.async_headers()}
             try:
                 async with self._session.get(
-                    f"{self._api}{path}", headers=headers, timeout=DEFAULT_TIMEOUT
+                    f"{self._api}{path}",
+                    headers=headers,
+                    timeout=DEFAULT_TIMEOUT,
+                    # Both credential headers ride on every request. Refuse to
+                    # carry them to another host via a redirect.
+                    allow_redirects=False,
                 ) as response:
                     status = response.status
                     body = await response.text()
@@ -259,4 +264,4 @@ async def _decode(body: str, path: str) -> Any:
     try:
         return json.loads(body)
     except ValueError as err:
-        raise ApiError(200, f"{path}: response was not JSON: {body[:200]}") from err
+        raise ApiError(200, f"{path}: response was not JSON") from err

@@ -147,7 +147,7 @@ class FirstEnergyCoordinator(DataUpdateCoordinator[FirstEnergyData]):
         """
         newest = dt_util.now().date() - timedelta(days=1)
         oldest = newest - timedelta(days=MAX_BACKFILL_DAYS)
-        _LOGGER.info("Starting history backfill for NMI %s", service_point.nmi)
+        _LOGGER.debug("Starting history backfill for NMI %s", service_point.nmi)
         try:
             days = await self.client.async_get_usage_range(
                 service_point.service_point_id, oldest, newest
@@ -156,7 +156,7 @@ class FirstEnergyCoordinator(DataUpdateCoordinator[FirstEnergyData]):
         except FirstEnergyError as err:
             # Not fatal: the rolling window keeps working and the next restart
             # retries, since the completion flag is only set on success.
-            _LOGGER.warning("Backfill for %s did not complete: %s", service_point.nmi, err)
+            _LOGGER.warning("Backfill did not complete: %s", err)
             self._backfill_started = False
             return
 
@@ -164,10 +164,8 @@ class FirstEnergyCoordinator(DataUpdateCoordinator[FirstEnergyData]):
             self.config_entry,
             data={**self.config_entry.data, CONF_BACKFILL_DONE: True},
         )
-        _LOGGER.info(
-            "Backfill complete for NMI %s: %d hourly buckets from %d days",
-            service_point.nmi, hours, len(days),
-        )
+        _LOGGER.info("Backfill complete: %d hourly buckets from %d days", hours, len(days))
+        _LOGGER.debug("Backfill was for NMI %s", service_point.nmi)
 
     async def _call(self, awaitable):
         """Translate client errors into the outcomes Home Assistant expects."""
