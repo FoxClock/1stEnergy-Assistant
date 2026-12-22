@@ -25,7 +25,10 @@ class ApiError(FirstEnergyError):
     """A non-2xx response from the API."""
 
     def __init__(self, status: int, body: str, headers: dict[str, str] | None = None) -> None:
-        super().__init__(f"HTTP {status}: {body[:300]}")
+        # The body stays on `self.body` for callers that need it, but is kept
+        # out of the message: Home Assistant logs exception messages, and these
+        # bodies can carry account details.
+        super().__init__(f"HTTP {status}")
         self.status = status
         self.body = body
         self.headers = headers or {}
